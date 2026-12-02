@@ -1,0 +1,13 @@
+{
+  "name": "feed-checks",
+  "faults": [
+    {"kind": "integrity", "sequence": 1, "label": "quantity_mismatch"},
+    {"kind": "delay", "sequence": 2, "ticks": 5},
+    {"kind": "duplicate", "sequence": 4},
+    {"kind": "drop", "sequence": 6},
+    {"kind": "reorder", "sequence": 8},
+    {"kind": "stale", "sequence": 11, "ticks": 4},
+    {"kind": "degradation", "sequence": 13, "ticks": 7, "count": 3},
+    {"kind": "invalid", "sequence": 17}
+  ]
+}
