@@ -33,11 +33,10 @@ The six historical project observations and source links are preserved in the [s
 
 ## Implemented work and open tasks
 
-1. **Design and source review.** The experiment boundaries, source review archive, reuse guidance, and risk register are documented.
-2. **Matching and clean replay.** The order book and seeded runner have matching, accounting, rejection, and deterministic replay tests.
-3. **Faults, defenses, and comparison.** Bounded feed fixtures, sequence controls, four-arm evidence, and admission trials are implemented. Tests cover known detections, misses, and clean-control false alerts.
-4. **Worker and reproducibility.** Worker protocol validation, isolation checks, bounded execution, replay commands, and output-preservation tests are implemented. Real Docker tests are opt-in through `EXCHANGE_LAB_TEST_DOCKER=1` and require a local Linux daemon and cached image. Saving worker and resource-failure diagnostics independently remains open.
-5. **Broader evaluation.** Add more generated workloads and seed coverage, then review detector behavior on unseen fixtures and revisit the risk register before extending scope.
+The lab implements tested matching, replay, faults, defenses, comparisons, and worker controls, with supporting design and reproducibility documentation. See the [opt-in Docker test instructions](worker.md#testing).
+
+- Saving worker and resource-failure diagnostics independently remains open.
+- **Broader evaluation.** Add more generated workloads and seed coverage, then review detector behavior on unseen fixtures and revisit the risk register before extending scope.
 
 ## Risk register
 
