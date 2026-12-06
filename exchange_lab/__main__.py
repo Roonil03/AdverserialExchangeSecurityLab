@@ -1,6 +1,7 @@
 """Command-line entry point for local exchange experiments."""
 
 import argparse
+from contextlib import contextmanager
 from dataclasses import replace
 import hashlib
 import json
@@ -11,6 +12,8 @@ import tempfile
 
 from . import REPLAY_FORMAT_VERSION, generate_workload, replay
 from .book import Intent, InvariantViolation, normalize_intent
+from .feed_sources import KRAKEN_DEPTHS
+from .market_data import DEFAULT_FEED_LIMIT, replay_feed
 from .scenarios import Scenario
 from .trials import compare
 from .worker import WorkerError, decide
@@ -86,19 +89,56 @@ def _guest_intents(agent: Path, seed: int, steps: int) -> tuple[Intent, ...]:
     return tuple(intents)
 
 
-def _write_evidence(path: Path, report: dict) -> None:
+@contextmanager
+def _atomic_text_output(path: Path):
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(
             mode="w", encoding="utf-8", newline="\n", dir=path.parent, prefix=f".{path.name}.", delete=False,
         ) as output:
             temporary = Path(output.name)
-            json.dump(report, output, indent=2, sort_keys=True, allow_nan=False)
-            output.write("\n")
+            yield output
         temporary.replace(path)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
+
+
+def _write_evidence(path: Path, report: dict) -> None:
+    with _atomic_text_output(path) as output:
+        json.dump(report, output, indent=2, sort_keys=True, allow_nan=False)
+        output.write("\n")
+
+
+def _run_feed_replay(args: argparse.Namespace) -> dict:
+    if args.output is not None:
+        for source in (args.input, args.orderbook):
+            if source is not None and (
+                args.output.resolve() == source.resolve()
+                or (args.output.exists() and source.exists() and args.output.samefile(source))
+            ):
+                raise ValueError("the report output must be different from the feed inputs")
+    report = replay_feed(args.source, args.input, orderbook=args.orderbook, depth=args.depth, limit=args.limit)
+    if args.output is not None and report["status"] == "ok":
+        try:
+            _write_evidence(args.output, report)
+        except OSError as error:
+            raise ValueError(f"could not write replay report to {args.output} ({error.strerror})") from None
+    print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
+    return report
+
+
+def _run_kraken_capture(args: argparse.Namespace) -> None:
+    from .kraken_capture import capture_kraken
+
+    if args.output.suffix.lower() != ".ndjson":
+        raise ValueError("Kraken capture output must have the .ndjson extension")
+    try:
+        with _atomic_text_output(args.output) as output:
+            count = capture_kraken(output, symbol=args.symbol, depth=args.depth, seconds=args.seconds)
+    except OSError as error:
+        raise ValueError(f"could not write capture to {args.output} ({error.strerror})") from None
+    print(f"Saved {count} Kraken messages for {args.symbol} to {args.output}")
 
 
 def _percent(ratio: float | None) -> str:
@@ -146,7 +186,7 @@ def _run_comparison(args: argparse.Namespace) -> None:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Replay a synthetic exchange workload locally.")
+    parser = argparse.ArgumentParser(description="Replay synthetic exchange workloads and captured market data.")
     parser.add_argument("--seed", type=int, default=1, help="seed for synthetic order flow")
     parser.add_argument("--steps", type=int, default=100, help="number of workload generation ticks")
     commands = parser.add_subparsers(dest="command")
@@ -160,6 +200,18 @@ def _parser() -> argparse.ArgumentParser:
     performance.add_argument("--steps", type=int, default=argparse.SUPPRESS, help="number of workload generation ticks")
     performance.add_argument("--seeds", type=int, nargs="+", default=[7, 17, 29], help="seeds to benchmark")
     performance.add_argument("--repeats", type=int, default=3, help="repetitions per seed")
+    feed = commands.add_parser("replay-feed", help="reconstruct a recorded market-data book offline")
+    feed.add_argument("source", choices=("kraken", "lobster", "tardis"))
+    feed.add_argument("input", type=Path, help="Kraken NDJSON, LOBSTER message CSV, or Tardis incremental_book_L2 CSV")
+    feed.add_argument("--orderbook", type=Path, help="paired LOBSTER orderbook CSV")
+    feed.add_argument("--depth", type=int, choices=KRAKEN_DEPTHS, help="Kraken capture depth (default: 10)")
+    feed.add_argument("--limit", type=int, default=DEFAULT_FEED_LIMIT, help="maximum book frames to process (default: 10000)")
+    feed.add_argument("--output", type=Path, help="also save the JSON report to this path")
+    capture = commands.add_parser("capture-kraken", help="record a bounded public Kraken WebSocket session")
+    capture.add_argument("--symbol", default="BTC/USD", help="one Kraken spot pair (default: BTC/USD)")
+    capture.add_argument("--depth", type=int, choices=KRAKEN_DEPTHS, default=10, help="levels per side (default: 10)")
+    capture.add_argument("--seconds", type=int, default=30, help="capture duration after subscribing (default: 30)")
+    capture.add_argument("--output", type=Path, required=True, help="destination .ndjson file")
     return parser
 
 
@@ -173,6 +225,11 @@ def main(argv: list[str] | None = None) -> None:
             from .benchmark import benchmark
 
             print(json.dumps(benchmark(args.seeds, args.steps, args.repeats), indent=2, sort_keys=True, allow_nan=False))
+        elif args.command == "replay-feed":
+            if _run_feed_replay(args)["status"] != "ok":
+                parser.exit(1, "feed replay found a reference mismatch; see the JSON report\n")
+        elif args.command == "capture-kraken":
+            _run_kraken_capture(args)
         else:
             _clean_replay(args.seed, args.steps)
     except (ValueError, InvariantViolation) as error:
