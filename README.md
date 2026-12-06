@@ -39,6 +39,10 @@ python -m exchange_lab benchmark --steps 100 --seeds 7 17 29 --repeats 3
 
 The simulator models one instrument and one sequential venue. Its fixtures explore how the implemented controls behave under specified inputs. [Matching model and limitations](docs/model.md) · [Scenario format and metric definitions](docs/scenarios.md)
 
+## Replay recorded market data
+
+Use `python -m exchange_lab replay-feed --help` to replay a Kraken book recording, paired LOBSTER CSV files, or a Tardis incremental order-book CSV. The replay runs offline and reports reconstructed book state and available reference checks. Live Kraken capture is a separate command with one optional Python dependency. [Market-data replay guide](docs/market-data.md)
+
 ## Contribute
 
 Run `python -m unittest discover -s tests` from the checkout root. [Contribution guide](CONTRIBUTING.md) · [Design, source review, and NIST references](docs/design.md) · [Eclipse Public License 2.0](LICENSE)

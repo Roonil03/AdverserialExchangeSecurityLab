@@ -35,3 +35,7 @@ Measured on Windows 11 build 26300, AMD64, CPython 3.12.14, with 700 intents per
 | 29 | 798 | 98 | 12.572, 11.903, 11.685 | 58,811 |
 
 These short runs describe this host and workload. Background load, interpreter build, and hardware affect wall time. Use the emitted event hashes to check comparable work before comparing timing. Simulation latency and recovery use model ticks.
+
+## Recorded-feed evidence
+
+To measure reconstruction on observed market data, use the separate recorded-feed replay and report the provider, instrument, input fingerprint, replay settings, and available reference checks. The trading and detection examples above use seeded synthetic workloads. [Market-data replay guide](market-data.md)

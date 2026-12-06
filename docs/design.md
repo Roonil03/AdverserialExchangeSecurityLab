@@ -2,6 +2,8 @@
 
 Build a deterministic Python lab for measuring how an exchange and its monitors behave under controlled synthetic faults. A single-instrument limit order book processes generated orders and cancellations locally. The lab compares clean behavior, faulted behavior, and behavior with optional defenses enabled using the same workload. It produces replayable evidence for engineering tests and examples.
 
+Recorded market-data replay builds a separate observed book from local provider files. It reports reference checks, source fingerprints, and final book hashes. The optional Kraken collector subscribes to one public Level 2 book for a bounded interval. [Recorded market data](market-data.md)
+
 ## Project landscape and reuse
 
 The lab's original source uses the repository's [Eclipse Public License 2.0](../LICENSE). All six projects are design references. The lab uses original code and generated fixtures. For any future adoption, record the exact upstream revision, inspect file-level terms and data provenance, and meet applicable notice requirements. The public repositories with unclear terms supply research context only. [GitHub licensing guide](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository)
