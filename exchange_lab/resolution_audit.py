@@ -17,6 +17,7 @@ from .queue_audit import ChangeKind, LATENCIES_US, MAX_PROBES, PRICE, LevelChang
 
 FORMAT_VERSION = 1
 HELD_OUT_SEED = 20261209
+SEED_BLOCKS = 5
 SNAPSHOT_US = 250
 MAX_SNAPSHOT_ROWS = 10_000
 MAX_QUOTE_LOTS = 1024
@@ -362,8 +363,23 @@ def audit_resolution(
         raise ValueError(f"probes must be between 1 and {MAX_PROBES}")
     if type(snapshot_us) is not int or not 1 <= snapshot_us <= AUDIT_END_US:
         raise ValueError(f"snapshot spacing must be between 1 and {AUDIT_END_US} microseconds")
-    source_seed = int.from_bytes(sha256(f"resolution-audit-{FORMAT_VERSION}:{seed}".encode("ascii")).digest()[:8])
-    episodes = tuple(_episodes(source_seed, probes))
+    block_count = min(probes, SEED_BLOCKS)
+    block_size, remainder = divmod(probes, block_count)
+    blocks = [
+        {
+            "seed_block": block,
+            "derived_workload_seed": int.from_bytes(
+                sha256(f"resolution-audit-{FORMAT_VERSION}:{seed}:{block}".encode("ascii")).digest()[:8]
+            ),
+            "probes": block_size + (block < remainder),
+        }
+        for block in range(block_count)
+    ]
+    episodes = (
+        (block["seed_block"], episode)
+        for block in blocks
+        for episode in _episodes(block["derived_workload_seed"], block["probes"])
+    )
     stream_hash = sha256()
     estimates = {
         view: {group: {"expected": _Scores(), "conservative": _Scores()} for group in (0, *PROBE_SIZES)}
@@ -371,16 +387,19 @@ def audit_resolution(
     }
     pairs = {}
     tail_censored = Counter()
-    for index, episode in enumerate(episodes):
+    replays_checked = 0
+    for index, (block, episode) in enumerate(episodes):
         quote_lots = PROBE_SIZES[index % len(PROBE_SIZES)]
         arrival_us = LATENCIES_US[(index // len(PROBE_SIZES)) % len(LATENCIES_US)]
         replay = _replay(episode, arrival_us, quote_lots)
-        source = {"episode": asdict(episode), "arrival_us": arrival_us, "quote_lots": quote_lots}
+        replays_checked += 1
+        source = {"seed_block": block, "episode": asdict(episode), "arrival_us": arrival_us, "quote_lots": quote_lots}
         stream_hash.update(json.dumps(source, sort_keys=True, separators=(",", ":")).encode("ascii") + b"\n")
         new_example = quote_lots not in pairs
         if new_example:
             pairs[quote_lots] = {
                 "probe_id": episode.probe_id,
+                "seed_block": block,
                 "arrival_us": arrival_us,
                 "quote_lots": quote_lots,
                 "opening_lots": replay.opening_lots,
@@ -417,16 +436,18 @@ def audit_resolution(
                     "estimate": evidence,
                 }
 
+    if replays_checked != probes:
+        raise InvariantViolation("held-out replay count differs from the requested probe count")
     return {
         "verification": {
-            "canonical_replays_checked": len(episodes),
+            "canonical_replays_checked": replays_checked,
             "quote_estimates_checked": sum(groups[0]["expected"].probes for groups in estimates.values()),
             "overfills": 0,
         },
         "manifest": {
             "format_version": FORMAT_VERSION,
             "seed": seed,
-            "derived_workload_seed": source_seed,
+            "seed_blocks": blocks,
             "probes_per_view": probes,
             "probe_sizes_lots": list(PROBE_SIZES),
             "arrival_us": list(LATENCIES_US),
