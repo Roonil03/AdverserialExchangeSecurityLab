@@ -167,7 +167,11 @@ class RecoveryComparisonTests(unittest.TestCase):
             report = json.loads(original)
             self.assertEqual(json.loads(first.stdout)["summary"], report["summary"])
             self.assertEqual(report["manifest"]["trials"], 2)
-            self.assertEqual(len(report["trials"][0]["manifest"]["reference_sha256"]), 64)
+            trial = report["trials"][0]
+            reference = trial["manifest"]["expected_states"]
+            hashed = sha256(json.dumps(reference, sort_keys=True, separators=(",", ":")).encode("ascii")).hexdigest()
+            self.assertEqual(trial["manifest"]["reference_sha256"], hashed)
+            self.assertEqual(len(reference), 21)
             self.assertIn("levels", report["trials"][0]["trace"][0])
             subprocess.run(command, cwd=ROOT, check=True, capture_output=True, timeout=15)
             self.assertEqual(path.read_bytes(), original)

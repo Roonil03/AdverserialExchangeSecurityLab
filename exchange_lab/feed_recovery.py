@@ -64,6 +64,8 @@ class RecoveryGate:
             or type(initial.receipt_tick) is not int or initial.receipt_tick < 0
         ):
             raise ValueError("expected a trusted initial snapshot")
+        if type(frame.venue) is not str or not frame.venue or type(frame.symbol) is not str or not frame.symbol:
+            raise ValueError("initial snapshot must identify the fixture venue and symbol")
         self._identity = (frame.venue, frame.symbol)
         self._validate(frame)
         book = _ObservedBook()
@@ -276,6 +278,7 @@ def _fixture(seed: int) -> _Fixture:
 
 
 def _delivery_record(delivery: SequencedFrame) -> dict:
+    assert delivery.frame is not None
     return {
         "sequence": delivery.sequence,
         "receipt_tick": delivery.receipt_tick,
@@ -294,10 +297,11 @@ def _trial(seed: int, *, wall_clock: bool) -> tuple[dict, int | None]:
     ungated = _ObservedBook()
     ungated.apply(fixture.initial.frame, FIXTURE_DEPTH)
     initial_hash = gate.trusted_book["state_sha256"]
+    ungated_hash = ungated.evidence()["state_sha256"]
     trace = [{
         **_delivery_record(fixture.initial), "state": gate.state.value, "reason": "trusted_initial_snapshot",
         "expected_sha256": fixture.expected[0], "candidate_sha256": initial_hash,
-        "trusted_sha256": initial_hash, "ungated_sha256": ungated.evidence()["state_sha256"],
+        "trusted_sha256": initial_hash, "ungated_sha256": ungated_hash,
     }]
     guarded_unverified = ungated_unverified = 0
     guarded_mismatches = ungated_mismatches = 0
@@ -333,13 +337,16 @@ def _trial(seed: int, *, wall_clock: bool) -> tuple[dict, int | None]:
 
     expected_final = fixture.expected[FINAL_SEQUENCE]
     guarded_final = gate.trusted_book
+    reference = [{"sequence": sequence, "state_sha256": digest} for sequence, digest in fixture.expected.items()]
+    simulated_ticks = verified - snapshot_received if verified is not None and snapshot_received is not None else None
     return {
         "seed": seed,
         "manifest": {
             "missing_at_sequence": fixture.gap, "continuity_fault": fixture.continuity_fault,
             "approved_checkpoint_sequences": list(checkpoints),
+            "expected_gap_detection_tick": fixture.detection_tick, "expected_verification_tick": fixture.verification_tick,
             "delivery_sha256": _hash_record([_delivery_record(fixture.initial), *map(_delivery_record, fixture.deliveries)]),
-            "reference_sha256": _hash_record(fixture.expected),
+            "reference_sha256": _hash_record(reference), "expected_states": reference,
         },
         "comparison": {
             "guarded_unverified_outputs": guarded_unverified,
@@ -352,7 +359,7 @@ def _trial(seed: int, *, wall_clock: bool) -> tuple[dict, int | None]:
         },
         "received_snapshot_tick": snapshot_received,
         "verified_tick": verified,
-        "snapshot_to_verified_ticks": verified - snapshot_received if verified is not None else None,
+        "snapshot_to_verified_ticks": simulated_ticks,
         "trace": trace,
     }, elapsed_ns
 
