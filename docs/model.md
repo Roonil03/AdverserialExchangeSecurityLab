@@ -18,6 +18,6 @@ The built-in market maker, liquidity provider, and flow trader use a shared synt
 
 ## Scope
 
-The exchange transcript and final book record canonical matching results. A comparison delivers a copy of that transcript through the selected scenario so the monitor can observe faults without changing prior matching. Analysis uses the same workload across the comparison arms. [Scenario types, comparison arms, and metric definitions](scenarios.md)
+In feed trials, one canonical matching run produces the exchange transcript and final book shared across the monitoring arms. A comparison delivers a copy of that transcript through the selected scenario so the monitor can observe faults without changing prior matching. Analysis uses the same workload across the comparison arms. [Scenario types, comparison arms, and metric definitions](scenarios.md) In [Order admission trials](admission.md), changes to order arrival before matching can change fills and final state.
 
 Use results to reproduce behavior under the chosen synthetic fixture. Simulated ticks have no fixed conversion to milliseconds, and the workload has no calibration to real market activity. Multi-instrument and concurrent matching, fees, funding and margin, exchange-specific self-trade prevention, FIX, live order execution, and a dashboard are outside the matching model. A separate recorded-feed replay reconstructs observed books from market data. [Market-data replay guide](market-data.md) · [Design rationale, deferred work, and security practice mappings](design.md)
