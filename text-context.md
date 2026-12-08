@@ -17,6 +17,8 @@
 
 Choose a new tick price, split the opening size into distinct resting orders, and insert a passive probe. Add a later order at the same price. Schedule one cancellation and one marketable order against that level. Work out the FIFO answer by crossing off executed or canceled quantities in order and recording the probe's first execution time and total filled lots. To build an ambiguity case, try canceling a different same-sized order and compare the two public tapes. Each history must balance its own queue.
 
+For a programmatic check, construct `OrderIntent(tick, owner, order_id, side, price, quantity)` and `CancelIntent(tick, owner, order_id)` records and pass them to `exchange_lab.replay`. For a passive probe, find `EventKind.FILL` events whose `counterparty_order_id` equals its ID. Sum their `quantity` and record the first matching event's `tick`. Keep those evaluator records separate from the public views.
+
 ## Scoring
 
 - Score any fill as a binary outcome. Brier score is the mean squared difference between the model's any-fill probability and the FIFO outcome.
