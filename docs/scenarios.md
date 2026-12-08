@@ -4,17 +4,14 @@ A trial generates and replays one synthetic workload per seed, including any val
 
 ## Run a trial
 
-The bundled [scenario](../examples/scenario.json) exercises all supported faults. Run the following Python from the repository root. Seed 17 and 40 steps reproduce the example covered by the tests.
+The built-in `feed-checks` scenario exercises the supported feed faults. Run the following Python from the repository root.
 
 ```python
 import json
-from pathlib import Path
-
-from exchange_lab.scenarios import Scenario
+from exchange_lab.scenarios import DEFAULT_COMPARISON_SCENARIO
 from exchange_lab.trials import compare
 
-case = Scenario.from_dict(json.loads(Path("examples/scenario.json").read_text(encoding="utf-8")))
-report = compare(17, 40, scenario=case)
+report = compare(17, 40, scenario=DEFAULT_COMPARISON_SCENARIO)
 print(json.dumps(report["runs"]["defended"]["security"], indent=2))
 ```
 

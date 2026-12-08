@@ -2,7 +2,7 @@
 
 ## Trading results
 
-Run `python -m exchange_lab compare --seed 7 --steps 40 --output report.json` for the full event evidence. The [published comparison](../examples/comparison.json) contains the same manifest, metrics and paired differences with the event evidence omitted. At seed 7 the maker ended long 40 lots, earned 274 tick-lots at the fixed mark of 100, and experienced a maximum drawdown of 122 tick-lots.
+Create `.local/` and run `python -m exchange_lab compare --seed 7 --steps 40 --output .local/report.json` for the full event evidence. At seed 7 the maker ended long 40 lots, earned 274 tick-lots at the fixed mark of 100, and experienced a maximum drawdown of 122 tick-lots.
 
 | Seed | Trades | Executed lots | Maker P&L | Liquidity provider P&L | Flow trader P&L |
 | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -16,7 +16,7 @@ Each row comes from 40 generation steps with the bundled feed fixture. Within a 
 
 For each of those three seeds, the baseline monitor detected one of ten affected observations. The defense detected all ten with zero false alerts. At seed 7, both faulted arms had 98.75% usable availability and 97.5% timely availability. Timely delivery resumed one simulated tick after the final fault settled. The defense recognized disruption, but it could not reconstruct the dropped record.
 
-Run `python -m exchange_lab compare --seed 7 --steps 40 --scenario examples/terminal.json` to reproduce a miss. The fixture drops the final event, sequence 320. Both monitors miss it because there is no following event to expose the gap. Recall is zero, precision is undefined, and recovery is unobserved. See the [scoring rules](scenarios.md#metrics).
+To reproduce a terminal loss, get the final sequence from the `evidence.canonical` array in the report. Write a local scenario containing a single `drop` at that sequence and rerun the comparison with `--scenario .local/terminal.json`. Both monitors miss a terminal loss because the feed has no following event to expose the gap. Recall is zero, precision is undefined, and recovery is unobserved. [Scenario format and scoring](scenarios.md)
 
 ## Clean replay timing
 

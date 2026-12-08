@@ -24,4 +24,4 @@ The versioned JSON request carries at most 32 KiB of source and 32 KiB of serial
 
 ## Testing
 
-Run `python -m unittest discover -s tests -p test_worker.py` for the request and response tests. Set `EXCHANGE_LAB_TEST_DOCKER=1` to include the tests that exercise a real local daemon and its cached image.
+With Docker configured and the worker image cached, run `python -m exchange_lab compare --agent examples/passive_agent.py`. If you have local worker tests in `tests/`, set `EXCHANGE_LAB_TEST_DOCKER=1` to enable checks that need the daemon.

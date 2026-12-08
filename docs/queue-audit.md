@@ -2,10 +2,12 @@
 
 Replay a one-lot passive sell probe against the canonical matcher, then estimate its fill from the same episode's aggregated Level 2 tape. Each latency uses the same seed, background intents, probe size, and price. The probe's arrival time is the only input that varies across the latency arms.
 
+Create `.local/` to save the reports.
+
 ```sh
 python -m exchange_lab.queue_audit --seed 7 --probes 40
-python -m exchange_lab.queue_audit --seed 7 --probes 10000 --output queue-audit.json
-python -m exchange_lab.queue_audit --seed 7 --probes 10000 --trace-limit 10000 --output queue-disagreements.json
+python -m exchange_lab.queue_audit --seed 7 --probes 10000 --output .local/queue-audit.json
+python -m exchange_lab.queue_audit --seed 7 --probes 10000 --trace-limit 10000 --output .local/queue-disagreements.json
 ```
 
 The default is 10,000 probes for each of 0, 100, and 1,000 modeled microseconds. Each arm runs one probe per independent episode at price 100. A background intent at the same tick as a probe takes priority, so a zero-delay probe queues behind the initial resting orders. The manifest fingerprints all background intents to verify the pairing. The model assigns a microsecond to each audit tick by construction. [Exchange model](model.md)

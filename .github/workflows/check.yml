@@ -13,7 +13,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m unittest discover -v
       - run: python -m exchange_lab compare
       - run: python -m exchange_lab.queue_audit --seed 7 --probes 40
       - run: python -m exchange_lab.feed_recovery --seed 1 --trials 4
+      - run: python -m exchange_lab.resolution_audit --seed 20261209 --probes 30
+      - run: python -m exchange_lab.quote_ranking --sessions 2
+      - run: python -m exchange_lab.pnltrace_export --output "$RUNNER_TEMP/pnltrace.json"

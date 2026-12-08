@@ -1,6 +1,0 @@
-{
-  "name": "last-message-loss",
-  "faults": [
-    {"kind": "drop", "sequence": 320}
-  ]
-}
