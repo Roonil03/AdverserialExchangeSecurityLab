@@ -15,3 +15,5 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -v
       - run: python -m exchange_lab compare
+      - run: python -m exchange_lab.queue_audit --seed 7 --probes 40
+      - run: python -m exchange_lab.feed_recovery --seed 1 --trials 4

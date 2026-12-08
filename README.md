@@ -43,6 +43,10 @@ The simulator models one instrument and one sequential venue. Its fixtures explo
 
 Use `python -m exchange_lab replay-feed --help` to replay a Kraken book recording, paired LOBSTER CSV files, or a Tardis incremental order-book CSV. The replay runs offline and reports reconstructed book state and available reference checks. Live Kraken capture is a separate command with one optional Python dependency. [Market-data replay guide](docs/market-data.md)
 
+## Offline experiments
+
+The offline queue audit compares fill estimates with synthetic FIFO. The recovery experiment tests when a feed can publish trusted updates after a gap. [Experiment commands and evidence](docs/replay-audits.md)
+
 ## Contribute
 
 Run `python -m unittest discover -s tests` from the checkout root. [Contribution guide](CONTRIBUTING.md) · [Design, source review, and NIST references](docs/design.md) · [Eclipse Public License 2.0](LICENSE)
