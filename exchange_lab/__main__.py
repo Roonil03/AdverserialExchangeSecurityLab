@@ -14,12 +14,11 @@ from . import REPLAY_FORMAT_VERSION, generate_workload, replay
 from .book import Intent, InvariantViolation, normalize_intent
 from .feed_sources import KRAKEN_DEPTHS
 from .market_data import DEFAULT_FEED_LIMIT, replay_feed
-from .scenarios import Scenario
+from .scenarios import DEFAULT_COMPARISON_SCENARIO, Scenario
 from .trials import compare
 from .worker import WorkerError, decide
 
 
-DEFAULT_SCENARIO = Path(__file__).resolve().parents[1] / "examples" / "scenario.json"
 MAX_SCENARIO_BYTES = 64 * 1024
 MAX_COMPARE_STEPS = 1_000
 
@@ -167,7 +166,7 @@ def _print_summary(report: dict) -> None:
 def _run_comparison(args: argparse.Namespace) -> None:
     if not 1 <= args.steps <= MAX_COMPARE_STEPS:
         raise ValueError(f"comparison steps must be between 1 and {MAX_COMPARE_STEPS}")
-    scenario = _load_scenario(args.scenario)
+    scenario = DEFAULT_COMPARISON_SCENARIO if args.scenario is None else _load_scenario(args.scenario)
     try:
         extra = _guest_intents(args.agent, args.seed, args.steps) if args.agent is not None else ()
     except WorkerError as error:
@@ -193,7 +192,7 @@ def _parser() -> argparse.ArgumentParser:
     comparison = commands.add_parser("compare", help="compare clean, faulted and defended feed delivery")
     comparison.add_argument("--seed", type=int, default=argparse.SUPPRESS, help="seed for synthetic order flow")
     comparison.add_argument("--steps", type=int, default=argparse.SUPPRESS, help="number of workload generation ticks")
-    comparison.add_argument("--scenario", type=Path, default=DEFAULT_SCENARIO, help="scenario JSON (default: bundled fixture)")
+    comparison.add_argument("--scenario", type=Path, help="local scenario JSON (default: built-in feed-checks)")
     comparison.add_argument("--agent", type=Path, help="Python agent file for one isolated decision")
     comparison.add_argument("--output", type=Path, help="save the full JSON replay evidence")
     performance = commands.add_parser("benchmark", help="measure local clean replay runtime")

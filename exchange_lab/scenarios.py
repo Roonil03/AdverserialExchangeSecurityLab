@@ -131,6 +131,18 @@ class Scenario:
         return {"name": self.name, "faults": [fault.to_dict() for fault in self.faults]}
 
 
+DEFAULT_COMPARISON_SCENARIO = Scenario("feed-checks", (
+    Fault(FaultKind.INTEGRITY, 1, label="quantity_mismatch"),
+    Fault(FaultKind.DELAY, 2, ticks=5),
+    Fault(FaultKind.DUPLICATE, 4),
+    Fault(FaultKind.DROP, 6),
+    Fault(FaultKind.REORDER, 8),
+    Fault(FaultKind.STALE, 11, ticks=4),
+    Fault(FaultKind.DEGRADATION, 13, ticks=7, count=3),
+    Fault(FaultKind.INVALID, 17),
+))
+
+
 @runtime_checkable
 class ScenarioAgent(Protocol):
     """Supply a bounded scenario schedule for one synthetic workload."""

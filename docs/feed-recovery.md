@@ -4,11 +4,11 @@ This exercise tests when a consumer can publish a trustworthy Level 2 book after
 
 ## Run the exercise
 
-Run from the repository root with Python 3.11 or newer.
+Run from the repository root with Python 3.11 or newer. Create `.local/` to save a report.
 
 ```sh
 python -m exchange_lab.feed_recovery
-python -m exchange_lab.feed_recovery --seed 7 --trials 1 --output recovery-seed7.json
+python -m exchange_lab.feed_recovery --seed 7 --trials 1 --output .local/recovery-seed7.json
 python -m exchange_lab.feed_recovery --wall-clock
 ```
 

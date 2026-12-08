@@ -19,10 +19,10 @@ To run the matching engine by itself, choose a seed and the number of workload g
 python -m exchange_lab --seed 7 --steps 40
 ```
 
-For a comparison with an agent file and an explicit scenario, use a local Linux Docker daemon and a cached worker image. The command saves a JSON report to `report.json`. [Worker setup and agent contract](docs/worker.md)
+For a comparison with an agent file, use a local Linux Docker daemon and a cached worker image. [Worker setup and agent contract](docs/worker.md)
 
 ```sh
-python -m exchange_lab compare --agent examples/passive_agent.py --scenario examples/scenario.json --output report.json
+python -m exchange_lab compare --agent examples/passive_agent.py
 ```
 
 Run the benchmark with three seeds and three repetitions per seed. Wall-clock timings depend on the host and workload. [Benchmark method](docs/benchmark.md)
@@ -45,10 +45,10 @@ Use `python -m exchange_lab replay-feed --help` to replay a Kraken book recordin
 
 ## Offline experiments
 
-The offline queue audit compares fill estimates with synthetic FIFO. The recovery experiment tests when a feed can publish trusted updates after a gap. [Experiment commands and evidence](docs/replay-audits.md)
+The offline experiments compare resolution-dependent fill estimates and quote-policy rankings, and test when a feed can publish trusted updates after a gap. [Experiment commands](docs/replay-audits.md) · [Public case-building rules](text-context.md)
 
 ## Contribute
 
-Run `python -m unittest discover -s tests` from the checkout root. [Contribution guide](CONTRIBUTING.md) · [Design, source review, and NIST references](docs/design.md) · [Eclipse Public License 2.0](LICENSE)
+Run the public smoke checks from the checkout root. [Contribution guide](CONTRIBUTING.md) · [Design, source review, and NIST references](docs/design.md) · [Eclipse Public License 2.0](LICENSE)
 
 Project source and generated examples use EPL-2.0. The core has no third-party Python dependencies. [OSI license entry](https://opensource.org/license/EPL-2.0)

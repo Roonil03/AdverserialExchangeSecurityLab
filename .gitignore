@@ -2,3 +2,9 @@ __pycache__/
 *.py[cod]
 .venv/
 .worktrees/
+.local/
+/tests/
+/examples/recorded/
+/examples/comparison.json
+/examples/scenario.json
+/examples/terminal.json
